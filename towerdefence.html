@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Простой чат с другом</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+        
+        body {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 40px);
+        }
+        
+        .header {
+            background: #4a5568;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .status {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .message {
+            max-width: 70%;
+            padding: 12px 15px;
+            border-radius: 20px;
+            position: relative;
+            word-wrap: break-word;
+        }
+        
+        .message.me {
+            background: #667eea;
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 5px;
+        }
+        
+        .message.friend {
+            background: #e2e8f0;
+            align-self: flex-start;
+            border-bottom-left-radius: 5px;
+        }
+        
+        .message-sender {
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 3px;
+            opacity: 0.8;
+        }
+        
+        .message-time {
+            font-size: 11px;
+            text-align: right;
+            margin-top: 5px;
+            opacity: 0.7;
+        }
+        
+        .input-container {
+            padding: 20px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+        }
+        
+        input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border 0.3s;
+        }
+        
+        input:focus {
+            border-color: #667eea;
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 12px 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #5a67d8;
+        }
+        
+        .name-input {
+            padding: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .info {
+            background: #edf2f7;
+            padding: 15px;
+            margin: 0 20px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #4a5568;
+        }
+        
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                height: calc(100vh - 20px);
+            }
+            
+            .message {
+                max-width: 85%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💬 Простой чат</h1>
+            <div class="status" id="status">Подключение...</div>
+        </div>
+        
+        <div class="info" id="info">
+            <strong>Как использовать:</strong> 
+            1. Введите своё имя<br>
+            2. Отправьте ссылку другу<br>
+            3. Начните общение!
+        </div>
+        
+        <div id="nameContainer" class="name-input">
+            <input type="text" id="userName" placeholder="Введите ваше имя">
+            <button onclick="setUserName()">Сохранить</button>
+        </div>
+        
+        <div class="chat-container" id="chatContainer">
+            <!-- Сообщения будут здесь -->
+        </div>
+        
+        <div class="input-container">
+            <input type="text" id="messageInput" placeholder="Напишите сообщение..." disabled>
+            <button onclick="sendMessage()" id="sendButton" disabled>Отправить</button>
+        </div>
+    </div>
+
+    <script>
+        // Простой бэкенд на FireBase или аналогичный (бесплатный)
+        // В этом примере используем localStorage для демонстрации
+        // Для реального использования нужен сервер
+        
+        let userName = localStorage.getItem('chatUserName') || '';
+        let chatId = getChatId();
+        
+        function getChatId() {
+            // Создаем или получаем ID чата из URL
+            const urlParams = new URLSearchParams(window.location.search);
+            let id = urlParams.get('chat');
+            
+            if (!id) {
+                // Создаем новый ID чата
+                id = 'chat_' + Math.random().toString(36).substr(2, 9);
+                window.history.replaceState({}, '', '?chat=' + id);
+            }
+            
+            return id;
+        }
+        
+        function setUserName() {
+            const nameInput = document.getElementById('userName');
+            const name = nameInput.value.trim();
+            
+            if (name) {
+                userName = name;
+                localStorage.setItem('chatUserName', name);
+                
+                document.getElementById('nameContainer').style.display = 'none';
+                document.getElementById('messageInput').disabled = false;
+                document.getElementById('sendButton').disabled = false;
+                document.getElementById('info').innerHTML = 
+                    `<strong>Ваш ID чата:</strong> ${chatId}<br>
+                     <strong>Отправьте эту ссылку другу:</strong><br>
+                     <input type="text" value="${window.location.href}" readonly style="width:100%;margin-top:5px;padding:5px;background:white;border:1px solid #cbd5e0" onclick="this.select()">`;
+                
+                loadMessages();
+            }
+        }
+        
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (message && userName) {
+                const messageObj = {
+                    id: Date.now(),
+                    sender: userName,
+                    text: message,
+                    time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+                };
+                
+                // Сохраняем в localStorage (для демо)
+                saveMessage(messageObj);
+                
+                // Отображаем сообщение
+                displayMessage(messageObj, 'me');
+                
+                // Очищаем поле ввода
+                input.value = '';
+                input.focus();
+            }
+        }
+        
+        function saveMessage(message) {
+            // Получаем существующие сообщения
+            let messages = JSON.parse(localStorage.getItem(chatId)) || [];
+            
+            // Добавляем новое сообщение
+            messages.push(message);
+            
+            // Сохраняем обратно (ограничиваем до 100 сообщений)
+            if (messages.length > 100) {
+                messages = messages.slice(-100);
+            }
+            
+            localStorage.setItem(chatId, JSON.stringify(messages));
+        }
+        
+        function loadMessages() {
+            const messages = JSON.parse(localStorage.getItem(chatId)) || [];
+            
+            messages.forEach(msg => {
+                const isMe = msg.sender === userName;
+                displayMessage(msg, isMe ? 'me' : 'friend');
+            });
+            
+            // Авто-прокрутка к последнему сообщению
+            const container = document.getElementById('chatContainer');
+            container.scrollTop = container.scrollHeight;
+            
+            // Обновляем статус
+            document.getElementById('status').textContent = 'В сети ✓';
+        }
+        
+        function displayMessage(msg, type) {
+            const container = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            
+            messageDiv.className = `message ${type}`;
+            messageDiv.innerHTML = `
+                <div class="message-sender">${type === 'me' ? 'Вы' : msg.sender}</div>
+                <div>${msg.text}</div>
+                <div class="message-time">${msg.time}</div>
+            `;
+            
+            container.appendChild(messageDiv);
+            
+            // Авто-прокрутка к новому сообщению
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        // Проверяем сохраненное имя пользователя
+        if (userName) {
+            document.getElementById('userName').value = userName;
+            setUserName();
+        }
+        
+        // Отправка сообщения по Enter
+        document.getElementById('messageInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        // Симуляция получения сообщений от друга (обновление каждые 2 секунды)
+        setInterval(() => {
+            if (userName) {
+                const messages = JSON.parse(localStorage.getItem(chatId)) || [];
+                const displayedMessages = document.querySelectorAll('.message').length / 2;
+                
+                if (messages.length > displayedMessages) {
+                    // Есть новые сообщения
+                    const newMessages = messages.slice(displayedMessages);
+                    
+                    newMessages.forEach(msg => {
+                        if (msg.sender !== userName) {
+                            displayMessage(msg, 'friend');
+                        }
+                    });
+                }
+            }
+        }, 2000);
+    </script>
+</body>
+</html>
